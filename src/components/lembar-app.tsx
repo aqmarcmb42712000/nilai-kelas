@@ -65,6 +65,7 @@ export function LembarApp() {
   const [pasteMapel, setPasteMapel] = useState("");
   const [student, setStudent] = useState<Student | "new" | null>(null);
   const [subjectsOpen, setSubjectsOpen] = useState(false);
+  const [classesOpen, setClassesOpen] = useState(false);
   const [chartComp, setChartComp] = useState<
     typeof import("@/components/class-chart").ClassChart | null
   >(null);
@@ -321,6 +322,9 @@ export function LembarApp() {
               <ClipboardPaste className="size-4" aria-hidden="true" />
               Tempel dari Word
             </button>
+            <button type="button" className={quietButton} onClick={() => setClassesOpen(true)}>
+              Kelola kelas
+            </button>
             <button type="button" className={quietButton} onClick={() => setSubjectsOpen(true)}>
               Kelola mapel
             </button>
@@ -561,6 +565,24 @@ export function LembarApp() {
           book.removeStudent(id);
           setStudent(null);
           toast.success("Siswa dihapus.", {
+            action: { label: "Batalkan", onClick: () => useGradebook.getState().undo() },
+          });
+        }}
+      />
+
+      <ClassDialog
+        open={classesOpen}
+        classes={classes}
+        counts={Object.fromEntries(classes.map((kelas) => [kelas, book.students.filter((student) => student.kelas === kelas).length]))}
+        onClose={() => setClassesOpen(false)}
+        onRename={(from, to) => {
+          book.pushUndo();
+          if (!book.renameClass(from, to)) {
+            toast.error("Nama kelas sudah digunakan atau kosong.");
+            return;
+          }
+          if (picked === from) setPicked(to);
+          toast.success("Nama kelas diperbarui.", {
             action: { label: "Batalkan", onClick: () => useGradebook.getState().undo() },
           });
         }}
@@ -1098,6 +1120,67 @@ function StudentDialog({
         </div>
       </form>
     </DialogShell>
+  );
+}
+
+function ClassDialog({
+  open,
+  classes,
+  counts,
+  onClose,
+  onRename,
+}: {
+  open: boolean;
+  classes: string[];
+  counts: Record<string, number>;
+  onClose: () => void;
+  onRename: (from: string, to: string) => void;
+}) {
+  return (
+    <DialogShell
+      open={open}
+      title="Kelola kelas"
+      description="Ubah nama kelompok kelas. Semua data siswa dan nilai di kelas tersebut ikut diperbarui."
+      onClose={onClose}
+    >
+      {classes.length ? (
+        <ul className="flex flex-col gap-2">
+          {classes.map((kelas) => (
+            <ClassRow key={kelas} name={kelas} count={counts[kelas] ?? 0} onRename={onRename} />
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-muted">Kelas akan muncul setelah data siswa ditambahkan atau diimpor.</p>
+      )}
+    </DialogShell>
+  );
+}
+
+function ClassRow({
+  name,
+  count,
+  onRename,
+}: {
+  name: string;
+  count: number;
+  onRename: (from: string, to: string) => void;
+}) {
+  const [value, setValue] = useState(name);
+  useEffect(() => setValue(name), [name]);
+  return (
+    <li className="flex items-center gap-2">
+      <input
+        className={field}
+        value={value}
+        aria-label={`Nama kelas ${name}`}
+        onChange={(event) => setValue(event.target.value)}
+        onBlur={() => {
+          if (value.trim() && value.trim() !== name) onRename(name, value);
+          else setValue(name);
+        }}
+      />
+      <span className="shrink-0 text-xs text-muted">{count} siswa</span>
+    </li>
   );
 }
 
