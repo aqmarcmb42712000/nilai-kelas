@@ -86,7 +86,7 @@ describe("word", () => {
     assert.equal(result.students[0].scores.Biologi, 86);
   });
 
-  it("combines the document level with the MA/MTs group and reads its subject", () => {
+  it("ignores MA/MTs values in the TINGKAT column and uses the document level", () => {
     const result = parseBlocks([
       { type: "p", text: "TINGKAT WUSTHA" },
       { type: "p", text: "USTADZ/USTADZAH : H. MUHAMMAD IKBAL SYAMSUDIN" },
@@ -101,8 +101,8 @@ describe("word", () => {
       },
     ]);
     const byName = Object.fromEntries(result.students.map((student) => [student.name, student]));
-    assert.equal(byName["MUH. YUSUF"].kelas, "Wustha · MA");
-    assert.equal(byName["ALIF ALFAJRI"].kelas, "Wustha · MTs");
+    assert.equal(byName["MUH. YUSUF"].kelas, "Wustha");
+    assert.equal(byName["ALIF ALFAJRI"].kelas, "Wustha");
     assert.equal(byName["MUH. YUSUF"].scores["Ushul Fiqhi"], 90);
     assert.equal(byName["ALIF ALFAJRI"].scores["Ushul Fiqhi"], 97);
     assert.deepEqual(result.subjects, ["Ushul Fiqhi"]);
@@ -117,7 +117,7 @@ describe("word", () => {
       ]),
     );
     assert.deepEqual(results.map((item) => item.students[0].kelas), [
-      "Ula’ · MA", "Wustha · MA", "Ulya’ · MA",
+      "Ula’", "Wustha", "Ulya’",
     ]);
   });
 
