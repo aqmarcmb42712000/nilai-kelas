@@ -85,7 +85,7 @@ export function LembarApp() {
   const visible = active === "all" ? reports : reports.filter((report) => report.kelas === active);
   const summary = bookSummary(visible);
   const needle = query.trim().toLowerCase();
-  const selectedCount = selectedIds.length;
+  const selectedCount = selectedIds.filter((id) => book.students.some((student) => student.id === id)).length;
   const toggleStudent = (id: string, checked: boolean) => {
     setSelectedIds((current) => checked ? [...new Set([...current, id])] : current.filter((item) => item !== id));
   };
@@ -627,7 +627,7 @@ export function LembarApp() {
         selectedCount={selectedCount}
         onYes={() => {
           if (confirm === "delete-selected") {
-            const ids = [...selectedIds];
+            const ids = selectedIds.filter((id) => book.students.some((student) => student.id === id));
             book.pushUndo();
             book.removeStudents(ids);
             setSelectedIds([]);
@@ -923,18 +923,6 @@ function ReviewEditor({ table, onChange }: { table: ReviewTable; onChange: (next
             onChange={(event) => onChange({ ...table, context: { ...table.context, kelas: event.target.value } })}
             placeholder="Ula’, Wustha, atau Ulya’"
           />
-        </label>
-        <label className="grid gap-1 text-sm text-muted">
-          Kelompok bila tidak ada kolomnya
-          <select
-            className={field}
-            value={table.context.kelompok ?? ""}
-            onChange={(event) => onChange({ ...table, context: { ...table.context, kelompok: event.target.value } })}
-          >
-            <option value="">Pilih kelompok</option>
-            <option value="MA">MA</option>
-            <option value="MTs">MTs</option>
-          </select>
         </label>
       </div>
       <div className="mt-3 grid gap-2">
