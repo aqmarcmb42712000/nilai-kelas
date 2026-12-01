@@ -13,11 +13,13 @@ export type ColumnRole =
   | { kind: "name" }
   | { kind: "nis" }
   | { kind: "kelas" }
+  | { kind: "group" }
   | { kind: "no" }
   | { kind: "score"; subject: string };
 
 export type DocContext = {
   kelas?: string;
+  kelompok?: string;
   mapel?: string;
   school?: string;
   exam?: string;
@@ -151,19 +153,32 @@ function isNisHeader(n: string): boolean {
   );
 }
 
+function isGroupHeader(n: string): boolean {
+  return ["tingkat", "kelompok", "jenjang pendidikan", "program"].includes(n);
+}
+
 function isClassHeader(n: string): boolean {
   return (
     n === "kelas" ||
     n === "rombel" ||
     n === "rombongan belajar" ||
     n === "class" ||
-    n === "tingkat" ||
-    n === "jenjang" ||
-    n === "level" ||
-    n.startsWith("kelas ") ||
-    n.startsWith("tingkat ") ||
-    n.startsWith("jenjang ")
+    n.startsWith("kelas ")
   );
+}
+
+function normalizeGroup(raw: string): string {
+  const value = normHeader(raw);
+  if (value === "ma" || value === "madrasah aliyah") return "MA";
+  if (value === "mts" || value === "m ts" || value === "madrasah tsanawiyah") return "MTs";
+  return raw.trim();
+}
+
+function classLabel(kelas: string, kelompok?: string): string {
+  const level = cleanClass(kelas);
+  const group = kelompok ? normalizeGroup(kelompok) : "";
+  if (!group) return level;
+  return `${level} · ${group}`;
 }
 
 function isNoHeader(n: string): boolean {
@@ -344,6 +359,7 @@ export function layoutTable(matrixIn: string[][], ctx: DocContext, headerOverrid
     const n = normHeader(header);
     if (isNameHeader(n)) return { kind: "name" };
     if (isNisHeader(n)) return { kind: "nis" };
+    if (isGroupHeader(n)) return { kind: "group" };
     if (isClassHeader(n)) return { kind: "kelas" };
     if (isNoHeader(n)) return { kind: "no" };
     if (isIgnoreHeader(n)) return { kind: "ignore" };
@@ -383,6 +399,7 @@ export function layoutTable(matrixIn: string[][], ctx: DocContext, headerOverrid
   const nameCol = roles.findIndex((role) => role.kind === "name");
   const nisCol = roles.findIndex((role) => role.kind === "nis");
   const classCol = roles.findIndex((role) => role.kind === "kelas");
+  const groupCol = roles.findIndex((role) => role.kind === "group");
   const students: IncomingStudent[] = [];
   for (const row of dataRows) {
     const name = nameCol >= 0 ? cleanName(row[nameCol] || "") : "";
@@ -396,7 +413,9 @@ export function layoutTable(matrixIn: string[][], ctx: DocContext, headerOverrid
     if (!Object.keys(scores).length) continue;
     const nis = nisCol >= 0 ? (row[nisCol] || "").trim() : "";
     const fromCell = classCol >= 0 ? (row[classCol] || "").trim() : "";
-    const kelas = fromCell ? cleanClass(fromCell) : meta.kelas ? cleanClass(meta.kelas) : UNASSIGNED;
+    const fromGroup = groupCol >= 0 ? (row[groupCol] || "").trim() : meta.kelompok || "";
+    const level = fromCell ? cleanClass(fromCell) : meta.kelas ? cleanClass(meta.kelas) : UNASSIGNED;
+    const kelas = level === UNASSIGNED ? UNASSIGNED : classLabel(level, fromGroup);
     students.push({ name, nis, kelas, scores });
   }
 
@@ -567,13 +586,17 @@ function absorbLine(raw: string, ctx: DocContext) {
     }
   }
   const kelas = line.match(
-    /(?:kelas|rombel)\s*[:\-–]\s*([A-Za-z0-9][A-Za-z0-9 ./-]{0,24})/i,
+    /(?:kelas|tingkat)\s*[:\-–]?\s*(ula'?|ula|wustha|wusta|ulya'?|ulya)\b/i,
   );
-  if (kelas?.[1]) ctx.kelas = cleanClass(kelas[1]);
-  else {
-    const loose = line.match(/^kelas\s+([A-Za-z0-9][A-Za-z0-9 ./-]{0,24})$/i);
-    if (loose?.[1]) ctx.kelas = cleanClass(loose[1]);
+  if (kelas?.[1]) {
+    const raw = kelas[1].toLowerCase().replace("'", "");
+    ctx.kelas = raw === "ula" ? "Ula’" : raw === "wusta" ? "Wustha" : raw === "ulya" ? "Ulya’" : raw === "ula" ? "Ula’" : raw[0].toUpperCase() + raw.slice(1);
+  } else {
+    const generic = line.match(/(?:kelas|rombel)\s*[:\-–]\s*([A-Za-z0-9][A-Za-z0-9 ./-]{0,24})/i);
+    if (generic?.[1]) ctx.kelas = cleanClass(generic[1]);
   }
+  const kelompok = line.match(/(?:kelompok|jenjang pendidikan)\s*[:\-–]\s*(MA|MTs|Madrasah Aliyah|Madrasah Tsanawiyah)\b/i);
+  if (kelompok?.[1]) ctx.kelompok = normalizeGroup(kelompok[1]);
   const mapel = line.match(
     /(?:mata\s*pelajaran|mapel|pelajaran)\s*[:\-–]\s*([A-Za-z0-9][A-Za-z0-9 ./-]{0,40})/i,
   );
@@ -719,6 +742,7 @@ export function studentsFromRoles(
   const nameCol = roles.findIndex((role) => role.kind === "name");
   const nisCol = roles.findIndex((role) => role.kind === "nis");
   const classCol = roles.findIndex((role) => role.kind === "kelas");
+  const groupCol = roles.findIndex((role) => role.kind === "group");
   const students: IncomingStudent[] = [];
   for (const row of dataRows) {
     const name = nameCol >= 0 ? cleanName(row[nameCol] || "") : "";
@@ -734,7 +758,9 @@ export function studentsFromRoles(
     if (!Object.keys(scores).length) continue;
     const nis = nisCol >= 0 ? (row[nisCol] || "").trim() : "";
     const fromCell = classCol >= 0 ? (row[classCol] || "").trim() : "";
-    const kelas = fromCell ? cleanClass(fromCell) : context.kelas ? cleanClass(context.kelas) : UNASSIGNED;
+    const fromGroup = groupCol >= 0 ? (row[groupCol] || "").trim() : context.kelompok || "";
+    const level = fromCell ? cleanClass(fromCell) : context.kelas ? cleanClass(context.kelas) : UNASSIGNED;
+    const kelas = level === UNASSIGNED ? UNASSIGNED : classLabel(level, fromGroup);
     students.push({ name, nis, kelas, scores });
   }
   return mergeIncoming(students);
