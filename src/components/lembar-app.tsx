@@ -69,7 +69,8 @@ export function LembarApp() {
   const [chartComp, setChartComp] = useState<
     typeof import("@/components/class-chart").ClassChart | null
   >(null);
-  const [confirm, setConfirm] = useState<"clear" | "load-sample" | "drop-sample" | null>(null);
+  const [confirm, setConfirm] = useState<"clear" | "load-sample" | "drop-sample" | "delete-selected" | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   useEffect(() => {
     void useGradebook.persist.rehydrate();
@@ -84,6 +85,10 @@ export function LembarApp() {
   const visible = active === "all" ? reports : reports.filter((report) => report.kelas === active);
   const summary = bookSummary(visible);
   const needle = query.trim().toLowerCase();
+  const selectedCount = selectedIds.length;
+  const toggleStudent = (id: string, checked: boolean) => {
+    setSelectedIds((current) => checked ? [...new Set([...current, id])] : current.filter((item) => item !== id));
+  };
 
   const chart = useMemo(() => {
     if (visible.length === 1) {
@@ -389,6 +394,18 @@ export function LembarApp() {
             </div>
           )}
 
+          {selectedCount > 0 && (
+            <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-3">
+              <p className="text-sm text-muted">{selectedCount} siswa ditandai.</p>
+              <div className="flex gap-2">
+                <button type="button" className={quietButton} onClick={() => setSelectedIds([])}>Batal tandai</button>
+                <button type="button" className={primaryButton} onClick={() => setConfirm("delete-selected")}>
+                  <Trash2 className="size-4" aria-hidden="true" /> Hapus yang ditandai
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Stat label="Siswa" value={String(summary.count)} />
             <Stat label="Rata-rata" value={formatScore(summary.average)} />
@@ -448,6 +465,7 @@ export function LembarApp() {
                     <caption className="sr-only">Peringkat kelas {report.kelas}</caption>
                     <thead className="text-left text-muted">
                       <tr className="border-b border-line">
+                        <th className="no-print px-3 py-3 font-medium">Tandai</th>
                         <th className="px-3 py-3 font-medium">Peringkat</th>
                         <th className="px-3 py-3 font-medium">Nama</th>
                         <th className="px-3 py-3 font-medium">NIS</th>
@@ -466,7 +484,7 @@ export function LembarApp() {
                     <tbody>
                       {rows.length === 0 && (
                         <tr>
-                          <td colSpan={6 + book.subjects.length} className="px-4 py-8 text-center text-muted">
+                          <td colSpan={7 + book.subjects.length} className="px-4 py-8 text-center text-muted">
                             Tidak ada siswa yang cocok dengan pencarian.
                           </td>
                         </tr>
@@ -478,6 +496,8 @@ export function LembarApp() {
                           subjects={book.subjects}
                           kkm={book.kkm}
                           onEdit={() => setStudent(row)}
+                          selected={selectedIds.includes(row.id)}
+                          onSelect={(checked) => toggleStudent(row.id, checked)}
                         />
                       ))}
                     </tbody>
@@ -604,8 +624,17 @@ export function LembarApp() {
       <ConfirmDialog
         mode={confirm}
         onClose={() => setConfirm(null)}
+        selectedCount={selectedCount}
         onYes={() => {
-          if (confirm === "clear" || confirm === "drop-sample") {
+          if (confirm === "delete-selected") {
+            const ids = [...selectedIds];
+            book.pushUndo();
+            book.removeStudents(ids);
+            setSelectedIds([]);
+            toast.success(`${ids.length} siswa yang ditandai dihapus.`, {
+              action: { label: "Batalkan", onClick: () => useGradebook.getState().undo() },
+            });
+          } else if (confirm === "clear" || confirm === "drop-sample") {
             book.pushUndo();
             book.clearStudents();
             toast.success(confirm === "clear" ? "Nilai dikosongkan." : "Data contoh dihapus.", {
@@ -681,14 +710,21 @@ function RankRow({
   subjects,
   kkm,
   onEdit,
+  selected,
+  onSelect,
 }: {
   row: RankedStudent;
   subjects: string[];
   kkm: number;
   onEdit: () => void;
+  selected: boolean;
+  onSelect: (checked: boolean) => void;
 }) {
   return (
     <tr className="border-b border-line last:border-0">
+      <td className="no-print px-3 py-3">
+        <input type="checkbox" aria-label={`Tandai ${row.name}`} checked={selected} onChange={(event) => onSelect(event.target.checked)} />
+      </td>
       <td
         className={cn(
           "px-3 py-3 font-display text-xl tabular-nums",
@@ -1272,19 +1308,23 @@ function ConfirmDialog({
   mode,
   onClose,
   onYes,
+  selectedCount,
 }: {
-  mode: "clear" | "load-sample" | "drop-sample" | null;
+  mode: "clear" | "load-sample" | "drop-sample" | "delete-selected" | null;
   onClose: () => void;
   onYes: () => void;
+  selectedCount: number;
 }) {
   const title =
-    mode === "clear" ? "Kosongkan nilai?" : mode === "load-sample" ? "Muat data contoh?" : mode === "drop-sample" ? "Hapus data contoh?" : "Konfirmasi";
+    mode === "clear" ? "Kosongkan nilai?" : mode === "load-sample" ? "Muat data contoh?" : mode === "drop-sample" ? "Hapus data contoh?" : mode === "delete-selected" ? `Hapus ${selectedCount} siswa yang ditandai?` : "Konfirmasi";
   const body =
     mode === "clear"
       ? "Semua siswa dihapus. Nama sekolah, ujian, dan mapel tetap."
       : mode === "load-sample"
         ? "Nilai yang sedang tersimpan diganti dengan data contoh."
-        : "Contoh siswa dihapus supaya Anda bisa mulai dari daftar kosong.";
+        : mode === "delete-selected"
+          ? "Hanya siswa yang ditandai beserta seluruh nilai dan riwayat nilainya yang akan dihapus. Siswa lain dan kelas lain tetap aman."
+          : "Contoh siswa dihapus supaya Anda bisa mulai dari daftar kosong.";
   return (
     <DialogShell open={mode != null} title={title} onClose={onClose}>
       <p className="text-sm text-pretty text-muted">{body}</p>
