@@ -57,6 +57,7 @@ type Actions = {
   }) => string[];
   upsertStudent: (student: Student, extraSubjects?: string[]) => void;
   removeStudent: (id: string) => void;
+  removeStudents: (ids: string[]) => void;
   addSubject: (name: string) => boolean;
   renameSubject: (from: string, to: string) => boolean;
   removeSubject: (name: string) => void;
@@ -156,6 +157,14 @@ export const useGradebook = create<GradeData & Actions>()(
           usingSample: false,
           students: state.students.filter((student) => student.id !== id),
         })),
+      removeStudents: (ids) => {
+        const selected = new Set(ids);
+        if (!selected.size) return;
+        set((state) => ({
+          usingSample: false,
+          students: state.students.filter((student) => !selected.has(student.id)),
+        }));
+      },
       addSubject: (name) => {
         const clean = name.trim();
         if (!clean) return false;
