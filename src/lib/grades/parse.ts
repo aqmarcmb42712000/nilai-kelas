@@ -152,7 +152,18 @@ function isNisHeader(n: string): boolean {
 }
 
 function isClassHeader(n: string): boolean {
-  return n === "kelas" || n === "rombel" || n === "rombongan belajar" || n === "class" || n.startsWith("kelas ");
+  return (
+    n === "kelas" ||
+    n === "rombel" ||
+    n === "rombongan belajar" ||
+    n === "class" ||
+    n === "tingkat" ||
+    n === "jenjang" ||
+    n === "level" ||
+    n.startsWith("kelas ") ||
+    n.startsWith("tingkat ") ||
+    n.startsWith("jenjang ")
+  );
 }
 
 function isNoHeader(n: string): boolean {
