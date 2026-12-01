@@ -880,12 +880,25 @@ function ReviewEditor({ table, onChange }: { table: ReviewTable; onChange: (next
           </select>
         </label>
         <label className="grid gap-1 text-sm text-muted">
-          Kelas bila tidak ada kolomnya
+          Tingkat kelas bila tidak ada di dokumen
           <input
             className={field}
             value={table.context.kelas ?? ""}
             onChange={(event) => onChange({ ...table, context: { ...table.context, kelas: event.target.value } })}
+            placeholder="Ula’, Wustha, atau Ulya’"
           />
+        </label>
+        <label className="grid gap-1 text-sm text-muted">
+          Kelompok bila tidak ada kolomnya
+          <select
+            className={field}
+            value={table.context.kelompok ?? ""}
+            onChange={(event) => onChange({ ...table, context: { ...table.context, kelompok: event.target.value } })}
+          >
+            <option value="">Pilih kelompok</option>
+            <option value="MA">MA</option>
+            <option value="MTs">MTs</option>
+          </select>
         </label>
       </div>
       <div className="mt-3 grid gap-2">
@@ -912,7 +925,8 @@ function ReviewEditor({ table, onChange }: { table: ReviewTable; onChange: (next
               <option value="ignore">Abaikan</option>
               <option value="name">Nama</option>
               <option value="nis">NIS</option>
-              <option value="kelas">Kelas</option>
+              <option value="kelas">Tingkat kelas</option>
+              <option value="group">Kelompok MA/MTs</option>
               <option value="no">Nomor</option>
               <option value="score">Nilai</option>
             </select>
