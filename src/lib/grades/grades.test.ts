@@ -85,6 +85,27 @@ describe("word", () => {
     assert.equal(result.students[0].scores.Kimia, 91);
     assert.equal(result.students[0].scores.Biologi, 86);
   });
+
+  it("treats the Tingkat column in the pesantren Word template as class", () => {
+    const result = parseBlocks([
+      { type: "p", text: "USTADZ/USTADZAH : H. MUHAMMAD IKBAL SYAMSUDIN" },
+      { type: "p", text: "MATA PELAJARAN : USHUL FIQHI" },
+      {
+        type: "table",
+        rows: [
+          ["NO", "NAMA", "TINGKAT", "NILAI"],
+          ["1", "MUH. YUSUF", "MA", "90"],
+          ["2", "ALIF ALFAJRI", "MTS", "97"],
+        ],
+      },
+    ]);
+    const byName = Object.fromEntries(result.students.map((student) => [student.name, student]));
+    assert.equal(byName["MUH. YUSUF"].kelas, "MA");
+    assert.equal(byName["ALIF ALFAJRI"].kelas, "MTS");
+    assert.equal(byName["MUH. YUSUF"].scores["Ushul Fiqhi"], 90);
+    assert.equal(byName["ALIF ALFAJRI"].scores["Ushul Fiqhi"], 97);
+  });
+
 });
 
 describe("excel", () => {
