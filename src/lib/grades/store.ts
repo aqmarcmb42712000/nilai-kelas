@@ -47,6 +47,7 @@ type Actions = {
   setExam: (value: string) => void;
   setKkm: (value: number) => void;
   setRankBy: (value: string) => void;
+  renameClass: (from: string, to: string) => boolean;
   importStudents: (input: {
     students: IncomingStudent[];
     subjects: string[];
@@ -84,6 +85,18 @@ export const useGradebook = create<GradeData & Actions>()(
         set({ kkm: Math.min(100, Math.max(0, Math.round(value))) });
       },
       setRankBy: (rankBy) => set({ rankBy }),
+      renameClass: (from, to) => {
+        const next = to.trim();
+        const state = get();
+        if (!next || next === from || state.students.some((student) => student.kelas === next)) return false;
+        set({
+          students: state.students.map((student) =>
+            student.kelas === from ? { ...student, kelas: next } : student,
+          ),
+          usingSample: false,
+        });
+        return true;
+      },
       importStudents: (input) => {
         const state = get();
         const replace = input.replace || state.usingSample;
