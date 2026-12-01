@@ -225,7 +225,7 @@ export const useGradebook = create<GradeData & Actions>()(
         return {
           ...data,
           students: (data.students ?? []).map((student) => {
-            const kelas = student.kelas.replace(/\\s*[·|–-]\\s*(MA|MTs|Madrasah Aliyah|Madrasah Tsanawiyah)$/i, "").trim();
+            const kelas = student.kelas.replace(/\s*[·|–-]\s*(MA|MTs|Madrasah Aliyah|Madrasah Tsanawiyah)$/i, "").trim();
             const normalized = kelas.toLowerCase().replace(/[’']/g, "");
             const canonical = normalized === "ula" ? "Ula’" : normalized === "wustha" || normalized === "wusta" ? "Wustha" : normalized === "ulya" ? "Ulya’" : kelas;
             return { ...student, kelas: canonical };
