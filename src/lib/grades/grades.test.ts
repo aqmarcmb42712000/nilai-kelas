@@ -86,8 +86,9 @@ describe("word", () => {
     assert.equal(result.students[0].scores.Biologi, 86);
   });
 
-  it("treats the Tingkat column in the pesantren Word template as class", () => {
+  it("combines the document level with the MA/MTs group and reads its subject", () => {
     const result = parseBlocks([
+      { type: "p", text: "TINGKAT WUSTHA" },
       { type: "p", text: "USTADZ/USTADZAH : H. MUHAMMAD IKBAL SYAMSUDIN" },
       { type: "p", text: "MATA PELAJARAN : USHUL FIQHI" },
       {
@@ -100,10 +101,24 @@ describe("word", () => {
       },
     ]);
     const byName = Object.fromEntries(result.students.map((student) => [student.name, student]));
-    assert.equal(byName["MUH. YUSUF"].kelas, "MA");
-    assert.equal(byName["ALIF ALFAJRI"].kelas, "MTS");
+    assert.equal(byName["MUH. YUSUF"].kelas, "Wustha · MA");
+    assert.equal(byName["ALIF ALFAJRI"].kelas, "Wustha · MTs");
     assert.equal(byName["MUH. YUSUF"].scores["Ushul Fiqhi"], 90);
     assert.equal(byName["ALIF ALFAJRI"].scores["Ushul Fiqhi"], 97);
+    assert.deepEqual(result.subjects, ["Ushul Fiqhi"]);
+  });
+
+  it("keeps the three pesantren levels separate for the same group", () => {
+    const results = ["ULA", "WUSTHA", "ULYA"].map((level) =>
+      parseBlocks([
+        { type: "p", text: `TINGKAT ${level}` },
+        { type: "p", text: "MATA PELAJARAN : NAHWU" },
+        { type: "table", rows: [["NAMA", "TINGKAT", "NILAI"], ["AHMAD", "MA", "88"]] },
+      ]),
+    );
+    assert.deepEqual(results.map((item) => item.students[0].kelas), [
+      "Ula’ · MA", "Wustha · MA", "Ulya’ · MA",
+    ]);
   });
 
 });
