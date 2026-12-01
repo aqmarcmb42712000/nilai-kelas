@@ -219,6 +219,19 @@ export const useGradebook = create<GradeData & Actions>()(
     }),
     {
       name: "nilai-kelas-v1",
+      version: 2,
+      migrate: (persisted: unknown) => {
+        const data = persisted as GradeData;
+        return {
+          ...data,
+          students: (data.students ?? []).map((student) => {
+            const kelas = student.kelas.replace(/\\s*[·|–-]\\s*(MA|MTs|Madrasah Aliyah|Madrasah Tsanawiyah)$/i, "").trim();
+            const normalized = kelas.toLowerCase().replace(/[’']/g, "");
+            const canonical = normalized === "ula" ? "Ula’" : normalized === "wustha" || normalized === "wusta" ? "Wustha" : normalized === "ulya" ? "Ulya’" : kelas;
+            return { ...student, kelas: canonical };
+          }),
+        };
+      },
       skipHydration: true,
       partialize: (state) => ({
         schoolName: state.schoolName,
