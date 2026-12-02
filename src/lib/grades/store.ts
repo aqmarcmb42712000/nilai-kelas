@@ -116,8 +116,14 @@ export const useGradebook = create<GradeData & Actions>()(
         const touched: string[] = [];
         for (const incoming of mergeIncoming(input.students)) {
           if (!importedClasses.has(incoming.kelas)) {
-            // Pertahankan daftar mapel lama saat mengimpor file tambahan.
-            subjectsByClass[incoming.kelas] ??= [];
+            // Pulihkan mapel lama dari skor siswa, lalu pertahankan saat impor tambahan.
+            const existingScores = state.students
+              .filter((student) => student.kelas === incoming.kelas)
+              .flatMap((student) => Object.keys(student.scores));
+            subjectsByClass[incoming.kelas] = withSubjects(
+              subjectsByClass[incoming.kelas] ?? [],
+              existingScores,
+            );
             importedClasses.add(incoming.kelas);
           }
           subjectsByClass[incoming.kelas] = withSubjects(subjectsByClass[incoming.kelas], Object.keys(incoming.scores));
