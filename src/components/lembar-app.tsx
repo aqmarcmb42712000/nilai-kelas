@@ -45,6 +45,11 @@ const quietButton =
 const primaryButton =
   "press inline-flex min-h-11 items-center justify-center gap-2 rounded-sm bg-accent px-3 text-sm font-medium text-accent-fg";
 
+function subjectsForStudent(student: Student | "new", students: Student[]): string[] {
+  if (student === "new") return [];
+  return [...new Set(students.filter((item) => item.kelas === student.kelas).flatMap((item) => Object.keys(item.scores)))];
+}
+
 function roleKind(role: ColumnRole): ColumnRole["kind"] {
   return role.kind;
 }
@@ -82,6 +87,9 @@ export function LembarApp() {
   const classes = classNames(book.students);
   const active = picked === "all" ? "all" : classes.includes(picked) ? picked : (classes[0] ?? "all");
   const reports = bookReports(book);
+  const activeSubjects = active === "all"
+    ? [...new Set(reports.flatMap((report) => report.subjects))]
+    : reports.find((report) => report.kelas === active)?.subjects ?? [];
   const visible = active === "all" ? reports : reports.filter((report) => report.kelas === active);
   const summary = bookSummary(visible);
   const needle = query.trim().toLowerCase();
@@ -297,7 +305,7 @@ export function LembarApp() {
               Peringkat berdasarkan
               <select className={field} value={book.rankBy} onChange={(event) => book.setRankBy(event.target.value)}>
                 <option value={RANK_AVERAGE}>Rata-rata</option>
-                {book.subjects.map((subject) => (
+                {activeSubjects.map((subject) => (
                   <option key={subject} value={subject}>
                     {subject}
                   </option>
@@ -469,7 +477,7 @@ export function LembarApp() {
                         <th className="px-3 py-3 font-medium">Peringkat</th>
                         <th className="px-3 py-3 font-medium">Nama</th>
                         <th className="px-3 py-3 font-medium">NIS</th>
-                        {book.subjects.map((subject) => (
+                        {report.subjects.map((subject) => (
                           <th key={subject} className="px-3 py-3 font-medium">
                             {subject}
                           </th>
@@ -484,7 +492,7 @@ export function LembarApp() {
                     <tbody>
                       {rows.length === 0 && (
                         <tr>
-                          <td colSpan={7 + book.subjects.length} className="px-4 py-8 text-center text-muted">
+                          <td colSpan={7 + report.subjects.length} className="px-4 py-8 text-center text-muted">
                             Tidak ada siswa yang cocok dengan pencarian.
                           </td>
                         </tr>
@@ -493,7 +501,7 @@ export function LembarApp() {
                         <RankRow
                           key={row.id}
                           row={row}
-                          subjects={book.subjects}
+                          subjects={report.subjects}
                           kkm={book.kkm}
                           onEdit={() => setStudent(row)}
                           selected={selectedIds.includes(row.id)}
@@ -568,7 +576,7 @@ export function LembarApp() {
       <StudentDialog
         key={student === "new" ? "new" : student?.id ?? "closed"}
         draft={student}
-        subjects={book.subjects}
+        subjects={student && student !== "new" ? subjectsForStudent(student, book.students) : activeSubjects}
         classes={classes}
         onClose={() => setStudent(null)}
         onSave={(next, extraSubjects) => {
