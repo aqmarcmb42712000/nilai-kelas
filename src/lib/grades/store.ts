@@ -54,7 +54,6 @@ type Actions = {
     subjects: string[];
     school?: string;
     exam?: string;
-    replace: boolean;
   }) => string[];
   upsertStudent: (student: Student, extraSubjects?: string[]) => void;
   removeStudent: (id: string) => void;
@@ -107,7 +106,8 @@ export const useGradebook = create<GradeData & Actions>()(
       },
       importStudents: (input) => {
         const state = get();
-        const replace = input.replace || state.usingSample;
+        // Impor pertama mengganti data contoh; impor berikutnya selalu menggabungkan data.
+        const replace = state.usingSample;
         const subjects = withSubjects(replace ? [] : state.subjects, input.subjects);
         const subjectsByClass = replace ? {} : Object.fromEntries(Object.entries(state.subjectsByClass ?? {}).map(([kelas, names]) => [kelas, [...names]]));
         const importedClasses = new Set<string>();
@@ -116,7 +116,8 @@ export const useGradebook = create<GradeData & Actions>()(
         const touched: string[] = [];
         for (const incoming of mergeIncoming(input.students)) {
           if (!importedClasses.has(incoming.kelas)) {
-            subjectsByClass[incoming.kelas] = [];
+            // Pertahankan daftar mapel lama saat mengimpor file tambahan.
+            subjectsByClass[incoming.kelas] ??= [];
             importedClasses.add(incoming.kelas);
           }
           subjectsByClass[incoming.kelas] = withSubjects(subjectsByClass[incoming.kelas], Object.keys(incoming.scores));
