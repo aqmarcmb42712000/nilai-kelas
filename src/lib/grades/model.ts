@@ -189,11 +189,10 @@ export function subjectsForClass(
   subjectsByClass: Record<string, string[]> = {},
 ): string[] {
   const inClass = students.filter((student) => student.kelas === kelas);
-  const discovered = new Set([
-    ...(subjectsByClass[kelas] ?? []),
-    ...inClass.flatMap((student) => Object.keys(student.scores)),
-  ]);
-  return [...discovered];
+  if (Object.prototype.hasOwnProperty.call(subjectsByClass, kelas)) {
+    return [...subjectsByClass[kelas]];
+  }
+  return [...new Set(inClass.flatMap((student) => Object.keys(student.scores)))];
 }
 
 export function bookReports(book: Gradebook): ClassReport[] {
