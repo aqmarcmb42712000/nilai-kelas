@@ -11,6 +11,8 @@ export type Gradebook = {
   examTitle: string;
   kkm: number;
   subjects: string[];
+  /** Daftar mapel per kelas; data lama tetap dibaca dari skor siswa. */
+  subjectsByClass?: Record<string, string[]>;
   students: Student[];
   usingSample: boolean;
   rankBy: string;
@@ -181,16 +183,23 @@ export function classNames(students: Student[]): string[] {
   return names.sort((a, b) => a.localeCompare(b, "id", { numeric: true }));
 }
 
-export function subjectsForClass(students: Student[], kelas: string): string[] {
+export function subjectsForClass(
+  students: Student[],
+  kelas: string,
+  subjectsByClass: Record<string, string[]> = {},
+): string[] {
   const inClass = students.filter((student) => student.kelas === kelas);
-  const discovered = new Set(inClass.flatMap((student) => Object.keys(student.scores)));
+  const discovered = new Set([
+    ...(subjectsByClass[kelas] ?? []),
+    ...inClass.flatMap((student) => Object.keys(student.scores)),
+  ]);
   return [...discovered];
 }
 
 export function bookReports(book: Gradebook): ClassReport[] {
   return classNames(book.students).map((kelas) => {
     const students = book.students.filter((student) => student.kelas === kelas);
-    const subjects = subjectsForClass(students, kelas);
+    const subjects = subjectsForClass(book.students, kelas, book.subjectsByClass ?? {});
     const rankBy = book.rankBy === RANK_AVERAGE || subjects.includes(book.rankBy)
       ? book.rankBy
       : RANK_AVERAGE;
@@ -248,6 +257,7 @@ export function sampleBook(): Gradebook {
     examTitle: "PTS Ganjil 2026/2027",
     kkm: 75,
     subjects: [...SAMPLE_SUBJECTS],
+    subjectsByClass: {},
     usingSample: true,
     rankBy: RANK_AVERAGE,
     students: [
@@ -283,5 +293,6 @@ export function emptyBook(): Gradebook {
     students: [],
     usingSample: false,
     subjects: [...SAMPLE_SUBJECTS],
+    subjectsByClass: {},
   };
 }
