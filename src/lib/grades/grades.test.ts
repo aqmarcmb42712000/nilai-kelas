@@ -41,7 +41,7 @@ describe("mata pelajaran per kelas", () => {
       },
     };
     const reports = Object.fromEntries(bookReports(book).map((report) => [report.kelas, report]));
-    assert.deepEqual(subjectsForClass(book.students, "Ula’", book.subjectsByClass), ["Nahwu", "Sharaf"]);
+    assert.deepEqual(subjectsForClass(book.students, "Ula’", book.subjectsByClass ?? {}), ["Nahwu", "Sharaf"]);
     assert.deepEqual(reports["Wustha"].subjects, ["Fiqih"]);
     assert.deepEqual(reports["Ulya’"].subjects, ["Balaghah"]);
     assert.equal(reports["Ula’"].rows[0].average, 87.5);
