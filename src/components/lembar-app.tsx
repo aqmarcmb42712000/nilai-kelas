@@ -90,6 +90,9 @@ export function LembarApp() {
   const activeSubjects = active === "all"
     ? [...new Set(reports.flatMap((report) => report.subjects))]
     : reports.find((report) => report.kelas === active)?.subjects ?? [];
+  const activeRankBy = book.rankBy === RANK_AVERAGE || activeSubjects.includes(book.rankBy)
+    ? book.rankBy
+    : RANK_AVERAGE;
   const visible = active === "all" ? reports : reports.filter((report) => report.kelas === active);
   const summary = bookSummary(visible);
   const needle = query.trim().toLowerCase();
@@ -303,7 +306,7 @@ export function LembarApp() {
             </label>
             <label className="grid gap-1 text-sm font-medium text-muted">
               Peringkat berdasarkan
-              <select className={field} value={book.rankBy} onChange={(event) => book.setRankBy(event.target.value)}>
+              <select className={field} value={activeRankBy} onChange={(event) => book.setRankBy(event.target.value)}>
                 <option value={RANK_AVERAGE}>Rata-rata</option>
                 {activeSubjects.map((subject) => (
                   <option key={subject} value={subject}>
@@ -455,7 +458,7 @@ export function LembarApp() {
                     </p>
                   </div>
                   <p className="text-sm text-muted">
-                    KKM {book.kkm} · {book.rankBy === RANK_AVERAGE ? "peringkat dari rata-rata" : `peringkat dari ${book.rankBy}`}
+                    KKM {book.kkm} · {book.rankBy !== RANK_AVERAGE && report.subjects.includes(book.rankBy) ? `peringkat dari ${book.rankBy}` : "peringkat dari rata-rata"}
                   </p>
                 </div>
                 {report.subjectAverages.length > 0 && (
