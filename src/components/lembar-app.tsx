@@ -341,7 +341,7 @@ export function LembarApp() {
             <button type="button" className={quietButton} onClick={() => setClassesOpen(true)}>
               Kelola kelas
             </button>
-            <button type="button" className={quietButton} onClick={() => setSubjectsOpen(true)}>
+            <button type="button" className={quietButton} onClick={() => active === "all" ? toast.error("Pilih satu kelas untuk mengelola mata pelajarannya.") : setSubjectsOpen(true)}>
               Kelola mapel
             </button>
             <button type="button" className={quietButton} onClick={() => void downloadExample()}>
@@ -621,13 +621,14 @@ export function LembarApp() {
 
       <SubjectDialog
         open={subjectsOpen}
-        subjects={book.subjects}
+        subjects={activeSubjects}
+        kelas={active === "all" ? "" : active}
         onClose={() => setSubjectsOpen(false)}
         onAdd={(name) => {
-          if (!book.addSubject(name)) toast.error("Mapel itu sudah ada atau kosong.");
+          if (!active || !book.addSubject(active, name)) toast.error("Mapel itu sudah ada atau kosong.");
         }}
         onRename={(from, to) => {
-          if (!book.renameSubject(from, to)) toast.error("Nama mapel bentrok atau kosong.");
+          if (!active || !book.renameSubject(active, from, to)) toast.error("Nama mapel bentrok atau kosong.");
         }}
         onRemove={(name) => book.removeSubject(name)}
       />
@@ -1236,6 +1237,7 @@ function ClassRow({
 function SubjectDialog({
   open,
   subjects,
+  kelas,
   onClose,
   onAdd,
   onRename,
@@ -1243,6 +1245,7 @@ function SubjectDialog({
 }: {
   open: boolean;
   subjects: string[];
+  kelas: string;
   onClose: () => void;
   onAdd: (name: string) => void;
   onRename: (from: string, to: string) => void;
@@ -1250,7 +1253,7 @@ function SubjectDialog({
 }) {
   const [name, setName] = useState("");
   return (
-    <DialogShell open={open} title="Mapel" description="Nilai rata-rata dihitung dari mapel yang ada." onClose={onClose}>
+    <DialogShell open={open} title={`Mapel — ${kelas}`} description="Daftar ini hanya berlaku untuk kelas yang dipilih. Perubahan tidak memengaruhi kelas lain." onClose={onClose}>
       <ul className="flex flex-col gap-2">
         {subjects.map((subject) => (
           <SubjectRow key={subject} name={subject} onRename={onRename} onRemove={onRemove} />
