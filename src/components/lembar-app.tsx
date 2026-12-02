@@ -817,9 +817,7 @@ function DialogShell({
 
 function ImportDialog({
   pending,
-  replaceImport,
   forceReplace,
-  onReplace,
   onClose,
   onChangeReview,
   onCommit,
