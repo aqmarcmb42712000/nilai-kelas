@@ -45,8 +45,15 @@ const quietButton =
 const primaryButton =
   "press inline-flex min-h-11 items-center justify-center gap-2 rounded-sm bg-accent px-3 text-sm font-medium text-accent-fg";
 
-function subjectsForStudent(student: Student | "new", students: Student[]): string[] {
+function subjectsForStudent(
+  student: Student | "new",
+  students: Student[],
+  subjectsByClass: Record<string, string[]> = {},
+): string[] {
   if (student === "new") return [];
+  if (Object.prototype.hasOwnProperty.call(subjectsByClass, student.kelas)) {
+    return [...subjectsByClass[student.kelas]];
+  }
   return [...new Set(students.filter((item) => item.kelas === student.kelas).flatMap((item) => Object.keys(item.scores)))];
 }
 
@@ -579,7 +586,7 @@ export function LembarApp() {
       <StudentDialog
         key={student === "new" ? "new" : student?.id ?? "closed"}
         draft={student}
-        subjects={student && student !== "new" ? subjectsForStudent(student, book.students) : activeSubjects}
+        subjects={student && student !== "new" ? subjectsForStudent(student, book.students, book.subjectsByClass ?? {}) : activeSubjects}
         classes={classes}
         onClose={() => setStudent(null)}
         onSave={(next, extraSubjects) => {
