@@ -18,6 +18,7 @@ function cloneData(state: GradeData): GradeData {
     examTitle: state.examTitle,
     kkm: state.kkm,
     subjects: [...state.subjects],
+    subjectsByClass: Object.fromEntries(Object.entries(state.subjectsByClass ?? {}).map(([kelas, names]) => [kelas, [...names]])),
     students: state.students.map((student) => ({ ...student, scores: { ...student.scores } })),
     usingSample: state.usingSample,
     rankBy: state.rankBy,
@@ -58,9 +59,9 @@ type Actions = {
   upsertStudent: (student: Student, extraSubjects?: string[]) => void;
   removeStudent: (id: string) => void;
   removeStudents: (ids: string[]) => void;
-  addSubject: (name: string) => boolean;
-  renameSubject: (from: string, to: string) => boolean;
-  removeSubject: (name: string) => void;
+  addSubject: (kelas: string, name: string) => boolean;
+  renameSubject: (kelas: string, from: string, to: string) => boolean;
+  removeSubject: (kelas: string, name: string) => void;
   clearStudents: () => void;
   loadSample: () => void;
   scaleKeys: (keys: string[]) => void;
@@ -102,10 +103,13 @@ export const useGradebook = create<GradeData & Actions>()(
         const state = get();
         const replace = input.replace || state.usingSample;
         const subjects = withSubjects(replace ? [] : state.subjects, input.subjects);
+        const subjectsByClass = replace ? {} : Object.fromEntries(Object.entries(state.subjectsByClass ?? {}).map(([kelas, names]) => [kelas, [...names]]));
         const base = replace ? [] : state.students.map((student) => ({ ...student, scores: { ...student.scores } }));
         const index = new Map(base.map((student, i) => [studentKey(student), i]));
         const touched: string[] = [];
         for (const incoming of mergeIncoming(input.students)) {
+          const classSubjects = withSubjects(subjectsByClass[incoming.kelas] ?? [], Object.keys(incoming.scores));
+          subjectsByClass[incoming.kelas] = classSubjects;
           const key = studentKey(incoming);
           touched.push(key);
           const at = index.get(key);
@@ -133,6 +137,7 @@ export const useGradebook = create<GradeData & Actions>()(
         set({
           students: base,
           subjects: subjects.length ? subjects : state.subjects,
+          subjectsByClass,
           usingSample: false,
           rankBy,
           schoolName: replace && input.school ? input.school : state.schoolName,
@@ -165,46 +170,47 @@ export const useGradebook = create<GradeData & Actions>()(
           students: state.students.filter((student) => !selected.has(student.id)),
         }));
       },
-      addSubject: (name) => {
+      addSubject: (kelas, name) => {
         const clean = name.trim();
-        if (!clean) return false;
+        if (!clean || !kelas) return false;
         const state = get();
-        if (state.subjects.some((subject) => sameSubject(subject, clean))) return false;
-        set({ subjects: [...state.subjects, clean], usingSample: false });
+        const current = state.subjectsByClass?.[kelas] ?? [];
+        if (current.some((subject) => sameSubject(subject, clean))) return false;
+        set({
+          subjectsByClass: { ...(state.subjectsByClass ?? {}), [kelas]: [...current, clean] },
+          usingSample: false,
+        });
         return true;
       },
-      renameSubject: (from, to) => {
+      renameSubject: (kelas, from, to) => {
         const next = to.trim();
         const state = get();
-        if (!next || sameSubject(from, next)) return false;
-        if (state.subjects.some((subject) => sameSubject(subject, next))) return false;
+        const current = state.subjectsByClass?.[kelas] ?? [...new Set(state.students.filter((s) => s.kelas === kelas).flatMap((s) => Object.keys(s.scores)))];
+        if (!next || sameSubject(from, next) || current.some((subject) => sameSubject(subject, next))) return false;
+        const subjectsByClass = { ...(state.subjectsByClass ?? {}), [kelas]: current.map((subject) => sameSubject(subject, from) ? next : subject) };
         set({
           usingSample: false,
-          subjects: state.subjects.map((subject) => (sameSubject(subject, from) ? next : subject)),
-          rankBy: sameSubject(state.rankBy, from) ? next : state.rankBy,
+          subjectsByClass,
           students: state.students.map((student) => {
+            if (student.kelas !== kelas) return student;
             const scores: Record<string, number> = {};
-            for (const [key, value] of Object.entries(student.scores)) {
-              scores[sameSubject(key, from) ? next : key] = value;
-            }
+            for (const [key, value] of Object.entries(student.scores)) scores[sameSubject(key, from) ? next : key] = value;
             return { ...student, scores };
           }),
         });
         return true;
       },
-      removeSubject: (name) =>
+      removeSubject: (kelas, name) =>
         set((state) => {
-          const subjects = state.subjects.filter((subject) => !sameSubject(subject, name));
+          const current = state.subjectsByClass?.[kelas] ?? [...new Set(state.students.filter((s) => s.kelas === kelas).flatMap((s) => Object.keys(s.scores)))];
+          const subjectsByClass = { ...(state.subjectsByClass ?? {}), [kelas]: current.filter((subject) => !sameSubject(subject, name)) };
           return {
-            subjects,
+            subjectsByClass,
             usingSample: false,
-            rankBy:
-              state.rankBy !== RANK_AVERAGE && !subjects.includes(state.rankBy) ? RANK_AVERAGE : state.rankBy,
             students: state.students.map((student) => {
+              if (student.kelas !== kelas) return student;
               const scores = { ...student.scores };
-              for (const key of Object.keys(scores)) {
-                if (sameSubject(key, name)) delete scores[key];
-              }
+              for (const key of Object.keys(scores)) if (sameSubject(key, name)) delete scores[key];
               return { ...student, scores };
             }),
           };
@@ -247,6 +253,7 @@ export const useGradebook = create<GradeData & Actions>()(
         examTitle: state.examTitle,
         kkm: state.kkm,
         subjects: state.subjects,
+        subjectsByClass: state.subjectsByClass,
         students: state.students,
         usingSample: state.usingSample,
         rankBy: state.rankBy,
