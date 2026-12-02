@@ -158,9 +158,11 @@ export const useGradebook = create<GradeData & Actions>()(
       upsertStudent: (student, extraSubjects = []) =>
         set((state) => {
           const subjects = withSubjects(state.subjects, [...extraSubjects, ...Object.keys(student.scores)]);
+          const classSubjects = withSubjects(state.subjectsByClass?.[student.kelas] ?? [], [...extraSubjects, ...Object.keys(student.scores)]);
           const exists = state.students.some((item) => item.id === student.id);
           return {
             subjects,
+            subjectsByClass: { ...(state.subjectsByClass ?? {}), [student.kelas]: classSubjects },
             usingSample: false,
             students: exists
               ? state.students.map((item) => (item.id === student.id ? student : item))
