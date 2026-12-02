@@ -26,6 +26,7 @@ export type RankedStudent = Student & {
 
 export type ClassReport = {
   kelas: string;
+  subjects: string[];
   rows: RankedStudent[];
   count: number;
   scored: number;
@@ -154,6 +155,7 @@ export function reportForClass(
   }
   return {
     kelas,
+    subjects: [...subjects],
     rows,
     count: rows.length,
     scored: scoredRows.length,
@@ -179,16 +181,21 @@ export function classNames(students: Student[]): string[] {
   return names.sort((a, b) => a.localeCompare(b, "id", { numeric: true }));
 }
 
+export function subjectsForClass(students: Student[], kelas: string): string[] {
+  const inClass = students.filter((student) => student.kelas === kelas);
+  const discovered = new Set(inClass.flatMap((student) => Object.keys(student.scores)));
+  return [...discovered];
+}
+
 export function bookReports(book: Gradebook): ClassReport[] {
-  return classNames(book.students).map((kelas) =>
-    reportForClass(
-      kelas,
-      book.students.filter((student) => student.kelas === kelas),
-      book.subjects,
-      book.kkm,
-      book.rankBy,
-    ),
-  );
+  return classNames(book.students).map((kelas) => {
+    const students = book.students.filter((student) => student.kelas === kelas);
+    const subjects = subjectsForClass(students, kelas);
+    const rankBy = book.rankBy === RANK_AVERAGE || subjects.includes(book.rankBy)
+      ? book.rankBy
+      : RANK_AVERAGE;
+    return reportForClass(kelas, students, subjects, book.kkm, rankBy);
+  });
 }
 
 export function bookSummary(reports: ClassReport[]) {
