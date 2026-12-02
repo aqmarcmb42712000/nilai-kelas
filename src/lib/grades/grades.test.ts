@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { bookReports, sampleBook } from "./model.ts";
+import { bookReports, sampleBook, subjectsForClass, type Gradebook } from "./model.ts";
 import { buildSheets } from "./excel.ts";
 import {
   buildExampleDocx,
@@ -22,6 +22,30 @@ describe("peringkat", () => {
     assert.equal(kelasA.rows.at(-1)?.name, "Raka Aditya");
     assert.equal(kelasA.belum, 2);
     assert.equal(kelasA.tuntas, 6);
+  });
+});
+
+describe("mata pelajaran per kelas", () => {
+  it("keeps each class subject list independent", () => {
+    const book: Gradebook = {
+      ...sampleBook(),
+      students: [
+        { id: "u1", name: "Santri Ula", nis: "1", kelas: "Ula’", scores: { Nahwu: 90, Sharaf: 85 } },
+        { id: "w1", name: "Santri Wustha", nis: "2", kelas: "Wustha", scores: { Fiqih: 88 } },
+        { id: "y1", name: "Santri Ulya", nis: "3", kelas: "Ulya’", scores: { Balaghah: 92 } },
+      ],
+      subjectsByClass: {
+        "Ula’": ["Nahwu", "Sharaf"],
+        Wustha: ["Fiqih"],
+        "Ulya’": ["Balaghah"],
+      },
+    };
+    const reports = Object.fromEntries(bookReports(book).map((report) => [report.kelas, report]));
+    assert.deepEqual(subjectsForClass(book.students, "Ula’", book.subjectsByClass), ["Nahwu", "Sharaf"]);
+    assert.deepEqual(reports["Wustha"].subjects, ["Fiqih"]);
+    assert.deepEqual(reports["Ulya’"].subjects, ["Balaghah"]);
+    assert.equal(reports["Ula’"].rows[0].average, 87.5);
+    assert.equal(reports["Wustha"].rows[0].average, 88);
   });
 });
 
