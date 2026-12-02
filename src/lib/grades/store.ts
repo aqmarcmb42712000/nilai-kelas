@@ -91,10 +91,16 @@ export const useGradebook = create<GradeData & Actions>()(
         const next = to.trim();
         const state = get();
         if (!next || next === from || state.students.some((student) => student.kelas === next)) return false;
+        const subjectsByClass = { ...(state.subjectsByClass ?? {}) };
+        if (subjectsByClass[from]) {
+          subjectsByClass[next] = subjectsByClass[from];
+          delete subjectsByClass[from];
+        }
         set({
           students: state.students.map((student) =>
             student.kelas === from ? { ...student, kelas: next } : student,
           ),
+          subjectsByClass,
           usingSample: false,
         });
         return true;
@@ -104,12 +110,16 @@ export const useGradebook = create<GradeData & Actions>()(
         const replace = input.replace || state.usingSample;
         const subjects = withSubjects(replace ? [] : state.subjects, input.subjects);
         const subjectsByClass = replace ? {} : Object.fromEntries(Object.entries(state.subjectsByClass ?? {}).map(([kelas, names]) => [kelas, [...names]]));
+        const importedClasses = new Set<string>();
         const base = replace ? [] : state.students.map((student) => ({ ...student, scores: { ...student.scores } }));
         const index = new Map(base.map((student, i) => [studentKey(student), i]));
         const touched: string[] = [];
         for (const incoming of mergeIncoming(input.students)) {
-          const classSubjects = withSubjects(subjectsByClass[incoming.kelas] ?? [], Object.keys(incoming.scores));
-          subjectsByClass[incoming.kelas] = classSubjects;
+          if (!importedClasses.has(incoming.kelas)) {
+            subjectsByClass[incoming.kelas] = [];
+            importedClasses.add(incoming.kelas);
+          }
+          subjectsByClass[incoming.kelas] = withSubjects(subjectsByClass[incoming.kelas], Object.keys(incoming.scores));
           const key = studentKey(incoming);
           touched.push(key);
           const at = index.get(key);
