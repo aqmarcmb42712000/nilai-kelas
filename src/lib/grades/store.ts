@@ -186,7 +186,7 @@ export const useGradebook = create<GradeData & Actions>()(
         const clean = name.trim();
         if (!clean || !kelas) return false;
         const state = get();
-        const current = state.subjectsByClass?.[kelas] ?? [];
+        const current = state.subjectsByClass?.[kelas] ?? [...new Set(state.students.filter((student) => student.kelas === kelas).flatMap((student) => Object.keys(student.scores)))];
         if (current.some((subject) => sameSubject(subject, clean))) return false;
         set({
           subjectsByClass: { ...(state.subjectsByClass ?? {}), [kelas]: [...current, clean] },
