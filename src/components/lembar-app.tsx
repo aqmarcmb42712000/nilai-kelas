@@ -630,7 +630,7 @@ export function LembarApp() {
         onRename={(from, to) => {
           if (!active || !book.renameSubject(active, from, to)) toast.error("Nama mapel bentrok atau kosong.");
         }}
-        onRemove={(name) => book.removeSubject(name)}
+        onRemove={(name) => { if (active) book.removeSubject(active, name); }}
       />
 
       <ConfirmDialog
