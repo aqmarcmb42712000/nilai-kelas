@@ -69,7 +69,6 @@ export function LembarApp() {
   const [drag, setDrag] = useState(0);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<ParseResult | null>(null);
-  const [replaceImport, setReplaceImport] = useState(false);
   const [scaleKeys, setScaleKeys] = useState<string[] | null>(null);
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState("");
@@ -150,14 +149,13 @@ export function LembarApp() {
       return;
     }
     if (result.students.length && !result.review.length) {
-      commit(result, book.usingSample);
+      commit(result);
       return;
     }
-    setReplaceImport(book.usingSample);
     setPending(result);
   }
 
-  function commit(result: ParseResult, replace: boolean) {
+  function commit(result: ParseResult) {
     const reviewed = result.review.flatMap((table) =>
       studentsFromRoles(table.matrix, table.headerIndex, table.headerRows, table.roles, table.context),
     );
@@ -172,7 +170,6 @@ export function LembarApp() {
       subjects: [...result.subjects, ...reviewed.flatMap((item) => Object.keys(item.scores))],
       school: result.school,
       exam: result.exam,
-      replace,
     });
     setPending(null);
     setScaleKeys(result.maybeScale10 || reviewedScoresLookLikeScale10(students) ? keys : null);
@@ -541,9 +538,7 @@ export function LembarApp() {
 
       <ImportDialog
         pending={pending}
-        replaceImport={replaceImport}
         forceReplace={book.usingSample}
-        onReplace={setReplaceImport}
         onClose={() => setPending(null)}
         onChangeReview={(id, next) =>
           setPending((current) =>
@@ -552,7 +547,7 @@ export function LembarApp() {
               : current,
           )
         }
-        onCommit={() => pending && commit(pending, book.usingSample || replaceImport)}
+        onCommit={() => pending && commit(pending)}
       />
 
       <PasteDialog
@@ -578,7 +573,6 @@ export function LembarApp() {
             return;
           }
           setPasteOpen(false);
-          setReplaceImport(book.usingSample);
           setPending(result);
         }}
       />
@@ -831,9 +825,7 @@ function ImportDialog({
   onCommit,
 }: {
   pending: ParseResult | null;
-  replaceImport: boolean;
   forceReplace: boolean;
-  onReplace: (value: boolean) => void;
   onClose: () => void;
   onChangeReview: (id: string, next: ReviewTable) => void;
   onCommit: () => void;
@@ -879,16 +871,6 @@ function ImportDialog({
           {pending.review.map((table) => (
             <ReviewEditor key={table.id} table={table} onChange={(next) => onChangeReview(table.id, next)} />
           ))}
-          {!forceReplace && (
-            <label className="flex min-h-11 items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={replaceImport}
-                onChange={(event) => onReplace(event.target.checked)}
-              />
-              Ganti semua nilai yang sudah ada
-            </label>
-          )}
           {forceReplace && <p className="text-sm text-muted">Data contoh akan diganti.</p>}
           <div className="flex flex-wrap justify-end gap-2">
             <button type="button" className={quietButton} onClick={onClose}>
