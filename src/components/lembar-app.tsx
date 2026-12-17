@@ -37,6 +37,7 @@ import {
   type ReviewTable,
 } from "@/lib/grades/parse";
 import { useGradebook } from "@/lib/grades/store";
+import { RaporCetak } from "@/components/rapor-cetak";
 
 const field =
   "min-h-11 w-full rounded-sm border border-line-strong bg-surface px-3 text-base font-normal text-ink outline-none placeholder:text-faint";
@@ -246,6 +247,7 @@ export function LembarApp() {
                 <FileSpreadsheet className="size-4" aria-hidden="true" />
                 Unduh Excel
               </button>
+              <RaporCetak />
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
