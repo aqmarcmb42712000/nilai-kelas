@@ -1,0 +1,18 @@
+/* Tata letak HP dan laptop */
+.app-grid { grid-template-columns: minmax(0, 1fr); }
+.app-grid > * { min-width: 0; }
+.overflow-x-auto { position: relative; }
+@media (min-width: 1024px) { .app-grid { grid-template-columns: 16.5rem minmax(0, 1fr); } }
+@media screen and (max-width: 640px) { input, select, textarea { font-size: 16px; } }
+@media screen{html body #cetak{padding:0;background:#f3f0e8}
+html body #cetak>.noprint{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-height:60vh;overflow:auto;background:#fff;border-bottom:1px solid #cbd5e1;padding:10px 12px}
+html body #cetak input,html body #cetak select,html body #cetak button{min-height:40px;border-radius:6px;font-size:15px;margin:0}
+html body #cetak button{background:#1f3a4d;color:#fff;padding:8px 14px}
+html body #cetak details{flex:1 1 100%}html body #cetak summary{cursor:pointer;font-weight:600;padding:8px 0}
+html body #cetak details label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px;align-items:center;padding:4px 0}
+html body #cetak details label:has(select){grid-template-columns:minmax(0,1fr) 72px minmax(0,1fr)}
+html body #cetak .doc{background:#fff;padding:20px;margin:16px auto;box-shadow:0 1px 6px #0002}}
+@media screen and (max-width:640px){html body #cetak>.noprint>select{flex:1 1 100%}html body #cetak>.noprint>button{flex:1}
+html body #cetak input,html body #cetak select{font-size:16px}
+html body #cetak details label,html body #cetak details label:has(select){grid-template-columns:minmax(0,1fr)}
+html body #cetak .doc{margin:8px;padding:10px;overflow-x:auto}html body #cetak .two{grid-template-columns:1fr}}
