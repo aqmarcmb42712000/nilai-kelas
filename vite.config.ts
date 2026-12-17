@@ -170,7 +170,9 @@ export default defineConfig(({ command, isPreview }) => ({
     ...(command === "build" || isPreview
       ? [
           nitro({
-            preset: "vercel",
+            // Workers Builds menyetel WORKERS_CI=1; di sana dipakai preset Cloudflare.
+            preset: process.env.WORKERS_CI ? "cloudflare_module" : "vercel",
+            cloudflare: { deployConfig: true, nodeCompat: true },
             // Auto-registers server/middleware/* (the PWA install page +
             // manifest + head-tag middleware). Nitro v3 defaults serverDir to
             // false, so removing this silently unwires /?install=1 on deploys.
