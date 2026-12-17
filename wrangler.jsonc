@@ -1,0 +1,7 @@
+{
+  "name": "nilai-kelas",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [{ "binding": "DB", "database_name": "nilai-kelas", "database_id": "4aac170c-7a02-465d-b594-a444826bf68b" }],
+  "previews": {}
+}
